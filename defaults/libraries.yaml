@@ -95,7 +95,9 @@ libraries:
         label: "0.9.8 (ancient)"
         source: https://github.com/openssl/openssl/archive/refs/tags/OpenSSL_0_9_8zh.tar.gz
         configure: "./Configure --prefix=@PREFIX@ linux-generic32 shared"
-        make: "make -j@CPUS@ || make"
+        # 0.9.8 has a parallel-build race in crypto/objects; -j produces
+        # an incomplete libcrypto.so and the retry can't rebuild it.
+        make: "make -j@CPUS@ || (make clean && make)"
         install: "make install"
         extra: {}
 
