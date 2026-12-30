@@ -1215,6 +1215,7 @@ class S4App(App):
     def _do_s4_update(self, root, target_sha: str = "") -> None:
         """Perform the actual s4 update. If target_sha is set, reset to that commit."""
         import subprocess
+        from pathlib import Path
 
         # Track success for auto-restart at the end
         updated_ok = False
