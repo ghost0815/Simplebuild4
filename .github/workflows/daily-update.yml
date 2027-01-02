@@ -1,0 +1,48 @@
+name: Auto Mirror Sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repo
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Sync upstream repository (Workflows bleiben erhalten)
+        run: |
+          if [ -z "${{ secrets.UPSTREAM_URL }}" ]; then
+            echo "FEHLER: Das Repository-Secret UPSTREAM_URL ist nicht gesetzt!"
+            exit 1
+          fi
+
+          cp -r .github /tmp/github_backup
+
+          git remote add upstream "${{ secrets.UPSTREAM_URL }}"
+          git fetch upstream --prune --tags
+
+          if git show-ref --verify --quiet refs/remotes/upstream/master; then
+            git reset --hard upstream/master
+          else
+            git reset --hard upstream/main
+          fi
+
+          rm -rf .github
+          cp -r /tmp/github_backup .github
+
+          BOT_MAIL=$(printf '41898282+github-actions[bot]\https://github.com')
+          git config --local user.email "$BOT_MAIL"
+          git config --local user.name "github-actions[bot]"
+          git add .github
+          git diff --staged --quiet || git commit -m "Keep GitHub Actions workflow"
+          git push origin HEAD:master --force
+          git push origin --tags --force
+
